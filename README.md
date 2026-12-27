@@ -19,6 +19,24 @@ The client arrived as a compiled build (`omax-build81-cyan-client.zip`, a React/
 | `build/omax-ui-spec.md` | The measured spec written from the Dec 26 design renders, for the screen rework that has not started. |
 | `CHANGES-SINCE-CLIENT-ZIP.md` | Every change made since the client zip arrived, in order. Start here. |
 
+## Branches and tags — one per build
+
+Every build gets a branch and a tag, both named `build-NN`, so any build can be returned to later:
+
+```
+git checkout build-84        # the archived state of build 84
+git diff main..build-84      # what changed after it
+```
+
+The convention for every future build:
+
+1. Commit that build's state on `main`.
+2. Create the pair: `git branch build-NN` and `git tag -a build-NN -m "Build NN"`, then push both (`git push origin build-NN && git push origin build-NN` pushes the branch and the tag of the same name).
+
+`main` always holds the newest state; the `build-NN` branch and tag hold the state as it was when that build shipped.
+
+Earlier builds (81 and before) exist only as APKs, not as trees in this repository.
+
 ## How a build is made
 
 1. `client/` goes to `dec81/assets/public/` (dec81 is apktool's decode of build 81; the resource table must stay identical so the dex R references stay valid).
