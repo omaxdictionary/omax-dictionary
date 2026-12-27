@@ -155,3 +155,34 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# OMAX Dictionary — build output and local secrets
+dist/
+build/
+*.tsbuildinfo
+.vite/
+.capacitor/
+
+# Capacitor / Android
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+android/app/src/main/assets/public/
+android/app/src/main/res/xml/config.xml.bak
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# Capacitor / iOS
+ios/App/Pods/
+ios/App/build/
+ios/App/App/public/
+ios/DerivedData/
+
+# Local env and editor files
+.env
+.env.*
+!.env.example
+.DS_Store
