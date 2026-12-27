@@ -1,0 +1,98 @@
+name: Android APK
+
+on:
+  push:
+    branches: [feature/android-capacitor-shell]
+    paths:
+      - ".github/workflows/android-apk.yml"
+      - "capacitor.config.json"
+      - "vite.config.ts"
+      - "src/**"
+      - "public/assets/**"
+      - "package.json"
+      - "bun.lock"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-debug-apk:
+    name: Build self-contained Android debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out Android branch
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.2.15"
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0"
+
+      - name: Install application dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Type-check application
+        run: bunx tsc --noEmit
+
+      - name: Run application tests
+        run: bun run test
+
+      - name: Build static client shell for Capacitor
+        run: |
+          bun run build
+          test -s .output/public/index.html
+          rm -rf android-web
+          mkdir -p android-web
+          cp -a .output/public/. android-web/
+          test -s android-web/index.html
+          echo "Bundled web files:"
+          find android-web -maxdepth 2 -type f | sort | head -80
+
+      - name: Verify local-only Capacitor configuration
+        run: |
+          node --input-type=module <<'NODE'
+          import config from './capacitor.config.json' with { type: 'json' };
+          if (config.server?.url) throw new Error('Capacitor must not load a remote website.');
+          if (config.webDir !== 'android-web') throw new Error('Unexpected Capacitor webDir.');
+          NODE
+          if grep -R -n -E 'TOKEN_HARBOR_API_KEY|service_role' android-web; then
+            echo "A server-only secret marker was found in the Android bundle."
+            exit 1
+          fi
+
+      - name: Install Capacitor Android toolchain
+        run: npm install --no-save --package-lock=false @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8
+
+      - name: Generate and sync native Android project
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Build installable debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Upload installable debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: omars-dev-dictionary-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

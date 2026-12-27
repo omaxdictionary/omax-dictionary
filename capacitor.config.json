@@ -1,0 +1,6 @@
+{
+  "appId": "com.omar.programmingdictionary",
+  "appName": "Omar's Dev Dictionary",
+  "webDir": "android-web",
+  "bundledWebRuntime": false
+}

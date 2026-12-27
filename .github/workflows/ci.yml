@@ -1,0 +1,74 @@
+name: Omax and Dictionary CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Format, lint changed modules, tests, and production build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+
+      # The existing repository-wide lint command currently reports a large
+      # pre-existing formatting backlog. Keep this workflow actionable by
+      # formatting and linting the newly introduced modules explicitly.
+      - name: Format new learning-intelligence modules
+        run: |
+          bunx prettier --write \
+            src/lib/learning-catalog.ts \
+            src/lib/learning-catalog-seed.ts \
+            src/lib/recommendations.ts \
+            src/lib/learner-memory.ts \
+            src/lib/learning-feedback.ts \
+            src/lib/omax-prompt.ts \
+            src/lib/omax-conversations.ts \
+            src/test/omax-prompt.test.ts \
+            src/test/omax-conversations.test.ts \
+            src/test/learning-catalog.test.ts \
+            src/test/learning-catalog-seed.test.ts \
+            src/test/recommendations.test.ts \
+            src/test/learner-memory.test.ts \
+            src/test/learning-feedback.test.ts
+
+      - name: Lint new learning-intelligence modules
+        run: |
+          bunx eslint \
+            src/lib/learning-catalog.ts \
+            src/lib/learning-catalog-seed.ts \
+            src/lib/recommendations.ts \
+            src/lib/learner-memory.ts \
+            src/lib/learning-feedback.ts \
+            src/lib/omax-prompt.ts \
+            src/lib/omax-conversations.ts \
+            src/test/omax-prompt.test.ts \
+            src/test/omax-conversations.test.ts \
+            src/test/learning-catalog.test.ts \
+            src/test/learning-catalog-seed.test.ts \
+            src/test/recommendations.test.ts \
+            src/test/learner-memory.test.ts \
+            src/test/learning-feedback.test.ts
+
+      - name: Type-check TypeScript
+        run: bunx tsc --noEmit
+
+      - name: Run unit tests
+        run: bun run test
+
+      - name: Build production application
+        run: bun run build
