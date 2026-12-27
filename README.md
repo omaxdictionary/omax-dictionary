@@ -31,7 +31,7 @@ git diff main..build-84      # what changed after it
 The convention for every future build:
 
 1. Commit that build's state on `main`.
-2. Create the pair: `git branch build-NN` and `git tag -a build-NN -m "Build NN"`, then push both (`git push origin build-NN && git push origin build-NN` pushes the branch and the tag of the same name).
+2. Create the pair: `git branch build-NN` and `git tag -a build-NN -m "Build NN"`, then push both with explicit refspecs, because the branch and the tag share a name: `git push origin refs/heads/build-NN refs/tags/build-NN`.
 
 `main` always holds the newest state; the `build-NN` branch and tag hold the state as it was when that build shipped.
 
